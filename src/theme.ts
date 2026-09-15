@@ -1,0 +1,65 @@
+import { StyleSheet } from 'react-native';
+
+// Стиль A — «мягкая мята»
+export const colors = {
+  bg: '#e9f2ed',
+  card: '#ffffff',
+  text: '#1f2a26',
+  muted: '#6b7d75',
+  border: '#dce9e2',
+  primary: '#2f9e79',
+  primaryDark: '#2f7d61',
+  tint: '#e6f4ee',
+  warn: '#a15c1e',
+  danger: '#b4321f',
+};
+
+export const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.bg },
+  pad: { padding: 16 },
+  h1: { fontSize: 22, fontWeight: '700', color: colors.text, marginBottom: 12 },
+  h2: { fontSize: 16, fontWeight: '600', color: colors.text },
+  bold: { fontWeight: '700' },
+  muted: { color: colors.muted },
+  input: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    paddingHorizontal: 13,
+    paddingVertical: 12,
+    backgroundColor: '#fff',
+    marginBottom: 10,
+    fontSize: 16,
+  },
+  card: {
+    backgroundColor: colors.card,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 16,
+    marginBottom: 12,
+  },
+  btn: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 13, alignItems: 'center' },
+  btnText: { color: '#fff', fontWeight: '600', fontSize: 16 },
+  btnGhost: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    paddingVertical: 11,
+    paddingHorizontal: 13,
+    backgroundColor: '#fff',
+    alignItems: 'center',
+  },
+  chip: {
+    borderWidth: 1,
+    borderColor: '#cfe0d7',
+    borderRadius: 999,
+    paddingVertical: 7,
+    paddingHorizontal: 13,
+    backgroundColor: '#fff',
+    marginRight: 8,
+    marginBottom: 8,
+  },
+  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
+});
