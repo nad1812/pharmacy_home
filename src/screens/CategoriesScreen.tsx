@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, TextInput, Pressable, ScrollView, ActivityIndicator } from 'react-native';
 import type { Person, MedicineCategory } from '../types';
 import { listCategories, addCategory, renameCategory, deleteCategory, seedDefaultCategories, listMedicines } from '../lib/db';
 import { s, colors } from '../theme';
+import { confirmAsync, notify } from '../lib/ui';
 
 const shadow = {
   shadowColor: '#1f3c30',
@@ -30,7 +31,7 @@ export default function CategoriesScreen({ me, onClose }: { me: Person; onClose:
       for (const m of meds) for (const cat of m.categories ?? []) cnt[cat.id] = (cnt[cat.id] ?? 0) + 1;
       setCounts(cnt);
     } catch (e: any) {
-      Alert.alert('Ошибка', e?.message ?? String(e));
+      notify('Ошибка', e?.message ?? String(e));
     } finally {
       setLoading(false);
     }
@@ -49,7 +50,7 @@ export default function CategoriesScreen({ me, onClose }: { me: Person; onClose:
       setNewName('');
       await load();
     } catch (e: any) {
-      Alert.alert('Ошибка', e?.message ?? String(e));
+      notify('Ошибка', e?.message ?? String(e));
     } finally {
       setBusy(false);
     }
@@ -60,24 +61,21 @@ export default function CategoriesScreen({ me, onClose }: { me: Person; onClose:
     try {
       const n = await seedDefaultCategories(me.family_id);
       await load();
-      Alert.alert('Готово', n ? `Добавлено категорий: ${n}` : 'Все стандартные уже есть.');
+      notify('Готово', n ? `Добавлено категорий: ${n}` : 'Все стандартные уже есть.');
     } catch (e: any) {
-      Alert.alert('Ошибка', e?.message ?? String(e));
+      notify('Ошибка', e?.message ?? String(e));
     } finally {
       setBusy(false);
     }
   }
 
-  function askDelete(c: MedicineCategory) {
+  async function askDelete(c: MedicineCategory) {
     const used = counts[c.id] ?? 0;
-    Alert.alert(
+    const ok = await confirmAsync(
+      `Удалить «${c.name}»${used ? ` — она снимется у ${used} средств(а)` : ''}?`,
       'Удалить категорию?',
-      `«${c.name}»${used ? ` — она снимется у ${used} средств(а)` : ''}.`,
-      [
-        { text: 'Отмена', style: 'cancel' },
-        { text: 'Удалить', style: 'destructive', onPress: () => doDelete(c.id) },
-      ],
     );
+    if (ok) doDelete(c.id);
   }
 
   async function doDelete(id: string) {
@@ -85,7 +83,7 @@ export default function CategoriesScreen({ me, onClose }: { me: Person; onClose:
       await deleteCategory(id);
       await load();
     } catch (e: any) {
-      Alert.alert('Ошибка', e?.message ?? String(e));
+      notify('Ошибка', e?.message ?? String(e));
     }
   }
 
@@ -101,7 +99,7 @@ export default function CategoriesScreen({ me, onClose }: { me: Person; onClose:
       setEditName('');
       await load();
     } catch (e: any) {
-      Alert.alert('Ошибка', e?.message ?? String(e));
+      notify('Ошибка', e?.message ?? String(e));
     }
   }
 

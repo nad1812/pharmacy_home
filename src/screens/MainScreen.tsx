@@ -4,25 +4,27 @@ import type { Person } from '../types';
 import { s, colors } from '../theme';
 import HomeScreen from './HomeScreen';
 import PharmacyTab from './PharmacyTab';
-import SchemesScreen from './SchemesScreen';
+import IllnessScreen from './IllnessScreen';
 import EpisodesTab from './EpisodesTab';
 import FamilyTab from './FamilyTab';
 import SymptomsTab from './SymptomsTab';
+import AnalyticsScreen from './AnalyticsScreen';
 
-type Tab = 'home' | 'pharmacy' | 'schemes' | 'episodes';
-type Overlay = null | 'family' | 'symptoms';
+type Tab = 'home' | 'pharmacy' | 'schemes' | 'analytics';
+type Overlay = null | 'family' | 'symptoms' | 'episodes';
 
 const TABS: [Tab, string][] = [
   ['home', '🏠 Главная'],
   ['pharmacy', '💊 Аптечка'],
-  ['schemes', '📋 Схемы'],
-  ['episodes', '🤒 Эпизоды'],
+  ['schemes', '🤒 Болезни'],
+  ['analytics', '📊 Аналитика'],
 ];
 
 export default function MainScreen({ me }: { me: Person }) {
   const [tab, setTab] = useState<Tab>('home');
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [pharmacyAutoAdd, setPharmacyAutoAdd] = useState(false);
+  const [pharmacyAutoBuy, setPharmacyAutoBuy] = useState(false);
   const [episodesAutoStart, setEpisodesAutoStart] = useState(false);
 
   if (overlay) {
@@ -44,7 +46,13 @@ export default function MainScreen({ me }: { me: Person }) {
           </Pressable>
         </View>
         <View style={{ flex: 1 }}>
-          {overlay === 'family' ? <FamilyTab me={me} /> : <SymptomsTab />}
+          {overlay === 'family' ? (
+            <FamilyTab me={me} />
+          ) : overlay === 'symptoms' ? (
+            <SymptomsTab me={me} />
+          ) : (
+            <EpisodesTab me={me} autoStart={episodesAutoStart} onAutoStartHandled={() => setEpisodesAutoStart(false)} />
+          )}
         </View>
       </SafeAreaView>
     );
@@ -58,26 +66,34 @@ export default function MainScreen({ me }: { me: Person }) {
             me={me}
             onNewEpisode={() => {
               setEpisodesAutoStart(true);
-              setTab('episodes');
+              setOverlay('episodes');
             }}
             onAddMedicine={() => {
               setPharmacyAutoAdd(true);
               setTab('pharmacy');
             }}
+            onOpenPurchase={() => {
+              setPharmacyAutoBuy(true);
+              setTab('pharmacy');
+            }}
             onOpenPharmacy={() => setTab('pharmacy')}
             onOpenSchemes={() => setTab('schemes')}
-            onOpenEpisodes={() => setTab('episodes')}
+            onOpenEpisodes={() => setOverlay('episodes')}
             onOpenFamily={() => setOverlay('family')}
             onOpenSymptoms={() => setOverlay('symptoms')}
           />
         )}
         {tab === 'pharmacy' && (
-          <PharmacyTab me={me} autoAdd={pharmacyAutoAdd} onAutoAddHandled={() => setPharmacyAutoAdd(false)} />
+          <PharmacyTab
+            me={me}
+            autoAdd={pharmacyAutoAdd}
+            onAutoAddHandled={() => setPharmacyAutoAdd(false)}
+            autoBuy={pharmacyAutoBuy}
+            onAutoBuyHandled={() => setPharmacyAutoBuy(false)}
+          />
         )}
-        {tab === 'schemes' && <SchemesScreen me={me} />}
-        {tab === 'episodes' && (
-          <EpisodesTab me={me} autoStart={episodesAutoStart} onAutoStartHandled={() => setEpisodesAutoStart(false)} />
-        )}
+        {tab === 'schemes' && <IllnessScreen me={me} />}
+        {tab === 'analytics' && <AnalyticsScreen me={me} />}
       </View>
 
       <View style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: '#fff' }}>

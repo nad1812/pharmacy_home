@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View, Text, Pressable, ScrollView, RefreshControl } from 'react-native';
 import type { Person, Episode, FamilyOverview } from '../types';
-import { familyOverview, listActiveEpisodes, listFamilyMembers, notReadySchemes, type NotReadyScheme } from '../lib/db';
+import { familyOverview, listActiveEpisodes, listFamilyMembers, notReadySchemes, listMedicines, listPackages, type NotReadyScheme } from '../lib/db';
+import { computeAudit } from '../lib/audit';
 import { s, colors } from '../theme';
 
 function fmtDate(d: string): string {
@@ -22,6 +23,7 @@ export default function HomeScreen({
   me,
   onNewEpisode,
   onAddMedicine,
+  onOpenPurchase,
   onOpenPharmacy,
   onOpenSchemes,
   onOpenEpisodes,
@@ -31,6 +33,7 @@ export default function HomeScreen({
   me: Person;
   onNewEpisode: () => void;
   onAddMedicine: () => void;
+  onOpenPurchase: () => void;
   onOpenPharmacy: () => void;
   onOpenSchemes: () => void;
   onOpenEpisodes: () => void;
@@ -41,21 +44,28 @@ export default function HomeScreen({
   const [active, setActive] = useState<Episode[]>([]);
   const [notReady, setNotReady] = useState<NotReadyScheme[]>([]);
   const [members, setMembers] = useState<Person[]>([]);
+  const [buy, setBuy] = useState(0);
+  const [check, setCheck] = useState(0);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [o, a, m, nr] = await Promise.all([
+      const [o, a, m, nr, meds, pkgs] = await Promise.all([
         familyOverview(me.family_id),
         listActiveEpisodes(me.family_id),
         listFamilyMembers(me.family_id),
         notReadySchemes(me.family_id).catch(() => [] as NotReadyScheme[]),
+        listMedicines(me.family_id).catch(() => []),
+        listPackages(me.family_id).catch(() => []),
       ]);
       setOv(o);
       setActive(a);
       setMembers(m);
       setNotReady(nr);
+      const au = computeAudit(meds, pkgs, new Date().toISOString().slice(0, 10));
+      setBuy(au.toBuy.length);
+      setCheck(au.toCheck.length);
     } catch {
       // тихо — главная не должна падать из-за одной таблицы
     } finally {
@@ -68,7 +78,7 @@ export default function HomeScreen({
   }, [load]);
 
   const names = members.map((x) => x.name).join(' · ') || 'семья';
-  const toBuy = ov?.lowOrEmpty ?? 0;
+  const toBuy = buy;
   const initial = (me.name || '?').trim().charAt(0).toUpperCase();
 
   return (
@@ -98,22 +108,34 @@ export default function HomeScreen({
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 16, fontWeight: '600', color: colors.text }}>Лекарства</Text>
             <Text style={{ fontSize: 12, color: colors.muted, marginTop: 3 }}>
-              {ov ? `${ov.medicines} всего · ${ov.lowOrEmpty} заканчивается` : ' '}
+              {ov ? `${ov.medicines} всего` : ' '}
             </Text>
           </View>
           {toBuy > 0 ? <Pill kind="warn" text={`докупить ${toBuy}`} /> : <Pill kind="ok" text="всё есть" />}
         </View>
 
         {toBuy > 0 ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: 14, backgroundColor: colors.tint, borderColor: '#d6e9e0', borderWidth: 1, borderRadius: 12, padding: 12 }}>
-            <Text style={{ color: colors.primaryDark, fontWeight: '600', flex: 1 }}>🛒  Надо купить</Text>
-            <Text style={{ color: colors.primary, fontWeight: '700' }}>{toBuy}</Text>
-          </View>
+          <Pressable onPress={onOpenPurchase} style={{ flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: 12, backgroundColor: '#fbf5ec', borderColor: '#f0dcbc', borderWidth: 1, borderRadius: 12, padding: 12 }}>
+            <Text style={{ color: colors.warn, fontWeight: '700', flex: 1 }}>🔴  Надо докупить</Text>
+            <Text style={{ color: colors.warn, fontWeight: '800' }}>{toBuy} →</Text>
+          </Pressable>
         ) : null}
 
-        <Pressable style={[s.btn, { marginTop: 11 }]} onPress={onOpenPharmacy}>
-          <Text style={s.btnText}>Просмотреть аптечку</Text>
-        </Pressable>
+        {check > 0 ? (
+          <Pressable onPress={onOpenPharmacy} style={{ flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: 8, backgroundColor: '#eef5f1', borderColor: '#cfe0d8', borderWidth: 1, borderRadius: 12, padding: 12 }}>
+            <Text style={{ color: colors.primaryDark, fontWeight: '700', flex: 1 }}>🔎  Надо проверить</Text>
+            <Text style={{ color: colors.primaryDark, fontWeight: '800' }}>{check} →</Text>
+          </Pressable>
+        ) : null}
+
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+          <Pressable style={[s.btn, { flex: 1 }]} onPress={onOpenPurchase}>
+            <Text style={s.btnText}>🛒 Покупка</Text>
+          </Pressable>
+          <Pressable style={[s.btnGhost, { flex: 1, alignItems: 'center' }]} onPress={onOpenPharmacy}>
+            <Text style={{ color: colors.text, fontWeight: '600' }}>Аптечка</Text>
+          </Pressable>
+        </View>
       </View>
 
       {/* Где не готовы к лечению */}

@@ -277,7 +277,7 @@ export default function AddMedicineScreen({ me, onClose }: { me: Person; onClose
         <STitle text="Для чего и как" />
         <Label text="Для чего используется" />
         <TextInput style={s.input} value={purpose} onChangeText={setPurpose} placeholder="горло, антисептик" />
-        <Label text="Правила применения" />
+        <Label text="Схема применения" />
         <TextInput style={[s.input, ta]} value={rules} onChangeText={setRules} placeholder="3 раза в день после еды" multiline />
         <Label text="Описание — свои ощущения" />
         <TextInput style={[s.input, ta]} value={description} onChangeText={setDescription} placeholder="удобная насадка" multiline />
